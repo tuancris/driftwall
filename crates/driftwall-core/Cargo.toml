@@ -1,0 +1,17 @@
+[package]
+name = "driftwall-core"
+description = "GPU renderer and shader library for Driftwall live wallpapers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wgpu = "24"
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
+log = "0.4"
+
+[dev-dependencies]
+naga = { version = "24", features = ["wgsl-in"] }

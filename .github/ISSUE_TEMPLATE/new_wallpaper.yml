@@ -1,0 +1,23 @@
+name: New wallpaper
+description: Share a shader you made
+labels: [wallpaper]
+body:
+  - type: textarea
+    id: shader
+    attributes:
+      label: Shader source
+      description: Paste your `.wgsl` file.
+      render: wgsl
+    validations:
+      required: true
+  - type: textarea
+    id: preview
+    attributes:
+      label: Screenshot or GIF
+  - type: checkboxes
+    id: license
+    attributes:
+      label: License
+      options:
+        - label: I wrote this shader myself (not copied from Shadertoy or elsewhere) and release it under the MIT license.
+          required: true
