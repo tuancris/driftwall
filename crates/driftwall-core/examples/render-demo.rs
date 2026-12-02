@@ -77,8 +77,8 @@ fn main() {
         backends: wgpu::Backends::PRIMARY,
         ..Default::default()
     });
-    let adapter = pollster::block_on(instance.request_adapter(&Default::default()))
-        .expect("no GPU adapter");
+    let adapter =
+        pollster::block_on(instance.request_adapter(&Default::default())).expect("no GPU adapter");
     let (device, queue) =
         pollster::block_on(adapter.request_device(&Default::default(), None)).unwrap();
 

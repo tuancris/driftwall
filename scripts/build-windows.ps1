@@ -25,10 +25,10 @@ Compress-Archive -Force -Path $exe, LICENSE -DestinationPath $zip
 Write-Host "==> $zip"
 
 # Installer.
-$makensis = Get-Command makensis -ErrorAction SilentlyContinue
+$makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
 if (-not $makensis) {
     $candidate = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
-    if (Test-Path $candidate) { $makensis = Get-Item $candidate }
+    if (Test-Path $candidate) { $makensis = $candidate }
 }
 if (-not $makensis) {
     Write-Warning "NSIS not found, skipping the installer (winget install NSIS.NSIS)"
@@ -36,6 +36,6 @@ if (-not $makensis) {
 }
 $setup = (Resolve-Path $dist).Path + "\Driftwall-$version-windows-x64-setup.exe"
 $binary = (Resolve-Path $exe).Path
-& $makensis.Source /V2 "/DVERSION=$version" "/DBINARY=$binary" "/DOUTFILE=$setup" packaging\windows\installer.nsi
+& $makensis /V2 "/DVERSION=$version" "/DBINARY=$binary" "/DOUTFILE=$setup" packaging\windows\installer.nsi
 if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
 Write-Host "==> $setup"
