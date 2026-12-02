@@ -9,7 +9,8 @@ struct Uniforms {
     _pad: vec2f,
 };
 
-@group(0) @binding(0) var<uniform> u: Uniforms;
+// Sent as push constants: no per-frame buffer uploads, so no staging memory.
+var<push_constant> u: Uniforms;
 
 // Full-screen triangle, no vertex buffer needed.
 @vertex

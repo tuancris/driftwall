@@ -13,6 +13,9 @@ struct Uniforms {
     _pad: [f32; 2],
 }
 
+/// Size of [`Uniforms`] in bytes; they are sent as push constants.
+pub const UNIFORMS_SIZE: u32 = std::mem::size_of::<Uniforms>() as u32;
+
 /// Per-frame values supplied by the app.
 #[derive(Debug, Clone, Copy)]
 pub struct FrameInput {
@@ -54,9 +57,12 @@ impl Gpu {
         let (device, queue) = pollster::block_on(adapter.request_device(
             &wgpu::DeviceDescriptor {
                 label: Some("driftwall"),
-                required_features: wgpu::Features::empty(),
-                required_limits:
-                    wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()),
+                // Supported natively by Metal, DX12 and Vulkan.
+                required_features: wgpu::Features::PUSH_CONSTANTS,
+                required_limits: wgpu::Limits {
+                    max_push_constant_size: UNIFORMS_SIZE,
+                    ..wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits())
+                },
                 memory_hints: wgpu::MemoryHints::MemoryUsage,
             },
             None,
@@ -77,8 +83,6 @@ pub struct WallpaperSurface {
     config: wgpu::SurfaceConfiguration,
     pipeline: Option<wgpu::RenderPipeline>,
     layout: wgpu::PipelineLayout,
-    uniforms: wgpu::Buffer,
-    bind_group: wgpu::BindGroup,
     /// Ratio of shader pixels to window pixels (≤ 1 renders at lower resolution).
     render_scale: f32,
 }
@@ -117,54 +121,29 @@ impl WallpaperSurface {
             present_mode,
             alpha_mode,
             view_formats: vec![],
-            desired_maximum_frame_latency: 2,
+            // One frame in flight = two drawables instead of three. A wallpaper
+            // does not need the extra buffering, and each drawable is a
+            // full-screen texture (8 MB at 1080p, 23 MB at 5K).
+            desired_maximum_frame_latency: 1,
         };
         surface.configure(&gpu.device, &config);
 
-        let bgl = gpu
-            .device
-            .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("uniforms"),
-                entries: &[wgpu::BindGroupLayoutEntry {
-                    binding: 0,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Buffer {
-                        ty: wgpu::BufferBindingType::Uniform,
-                        has_dynamic_offset: false,
-                        min_binding_size: None,
-                    },
-                    count: None,
-                }],
-            });
         let layout = gpu
             .device
             .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("wallpaper"),
-                bind_group_layouts: &[&bgl],
-                push_constant_ranges: &[],
+                bind_group_layouts: &[],
+                push_constant_ranges: &[wgpu::PushConstantRange {
+                    stages: wgpu::ShaderStages::FRAGMENT,
+                    range: 0..UNIFORMS_SIZE,
+                }],
             });
-        let uniforms = gpu.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("uniforms"),
-            size: std::mem::size_of::<Uniforms>() as u64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let bind_group = gpu.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("uniforms"),
-            layout: &bgl,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: uniforms.as_entire_binding(),
-            }],
-        });
 
         Self {
             surface,
             config,
             pipeline: None,
             layout,
-            uniforms,
-            bind_group,
             render_scale,
         }
     }
@@ -254,8 +233,6 @@ impl WallpaperSurface {
             scale: (window_scale_factor * self.render_scale).max(0.1),
             _pad: [0.0; 2],
         };
-        gpu.queue
-            .write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
 
         let view = frame
             .texture
@@ -279,7 +256,11 @@ impl WallpaperSurface {
                 occlusion_query_set: None,
             });
             pass.set_pipeline(pipeline);
-            pass.set_bind_group(0, &self.bind_group, &[]);
+            pass.set_push_constants(
+                wgpu::ShaderStages::FRAGMENT,
+                0,
+                bytemuck::bytes_of(&uniforms),
+            );
             pass.draw(0..3, 0..1);
         }
         gpu.queue.submit([encoder.finish()]);

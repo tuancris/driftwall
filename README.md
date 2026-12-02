@@ -35,12 +35,12 @@ shader instead.
 
 | | Driftwall |
 |---|---|
-| Download size | **5.3 MB** `.dmg` (universal: Apple Silicon + Intel) |
-| Memory | **~60 MB** |
-| CPU | **~3.5 %** at 30 FPS |
+| Download size | **6.6 MB** `.dmg` (universal: Apple Silicon + Intel) |
+| Memory | **~95 MB** (about 50 MB of it is the fixed cost of the macOS GPU driver) |
+| CPU | **~2–3.5 %** at 30 FPS |
 | Wallpaper size | **0.7–1.6 KB** each |
 
-<sub>Measured on a MacBook with an Apple M4, 1920×1080, Aurora wallpaper, Activity Monitor. Your numbers will vary.</sub>
+<sub>Measured on a MacBook with an Apple M4, 1920×1080, Aurora wallpaper, Activity Monitor "Memory" column. Any app that draws with Metal pays the ~50 MB driver cost, even for an empty frame. Your numbers will vary.</sub>
 
 ## Features
 

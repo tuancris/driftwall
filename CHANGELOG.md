@@ -6,6 +6,15 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
+### Changed
+
+- Lower memory use (~145 MB → ~95 MB in Activity Monitor on a 1080p Mac):
+  per-frame values are sent as push constants instead of a buffer upload
+  every frame, and only one frame is kept in flight (two drawables instead
+  of three).
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

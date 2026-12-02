@@ -12,6 +12,7 @@
 //! script can add captions.
 
 use driftwall_core::library::{builtins, compose};
+use driftwall_core::render::UNIFORMS_SIZE;
 use std::io::Write;
 
 /// Must match `Uniforms` in `shaders/prelude.wgsl`.
@@ -79,8 +80,18 @@ fn main() {
     });
     let adapter =
         pollster::block_on(instance.request_adapter(&Default::default())).expect("no GPU adapter");
-    let (device, queue) =
-        pollster::block_on(adapter.request_device(&Default::default(), None)).unwrap();
+    let (device, queue) = pollster::block_on(adapter.request_device(
+        &wgpu::DeviceDescriptor {
+            required_features: wgpu::Features::PUSH_CONSTANTS,
+            required_limits: wgpu::Limits {
+                max_push_constant_size: UNIFORMS_SIZE,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        None,
+    ))
+    .unwrap();
 
     // Same non-sRGB target as the app, so colours match the real desktop.
     let format = wgpu::TextureFormat::Rgba8Unorm;
@@ -107,37 +118,13 @@ fn main() {
         usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
         mapped_at_creation: false,
     });
-    let uniforms = device.create_buffer(&wgpu::BufferDescriptor {
-        label: None,
-        size: std::mem::size_of::<Uniforms>() as u64,
-        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: None,
-        entries: &[wgpu::BindGroupLayoutEntry {
-            binding: 0,
-            visibility: wgpu::ShaderStages::FRAGMENT,
-            ty: wgpu::BindingType::Buffer {
-                ty: wgpu::BufferBindingType::Uniform,
-                has_dynamic_offset: false,
-                min_binding_size: None,
-            },
-            count: None,
-        }],
-    });
-    let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: None,
-        layout: &bgl,
-        entries: &[wgpu::BindGroupEntry {
-            binding: 0,
-            resource: uniforms.as_entire_binding(),
-        }],
-    });
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: None,
-        bind_group_layouts: &[&bgl],
-        push_constant_ranges: &[],
+        bind_group_layouts: &[],
+        push_constant_ranges: &[wgpu::PushConstantRange {
+            stages: wgpu::ShaderStages::FRAGMENT,
+            range: 0..UNIFORMS_SIZE,
+        }],
     });
     let pipelines: Vec<_> = wallpapers
         .iter()
@@ -180,7 +167,6 @@ fn main() {
             scale: args.scale,
             _pad: [0.0; 2],
         };
-        queue.write_buffer(&uniforms, 0, bytemuck::bytes_of(&u));
         let mut enc = device.create_command_encoder(&Default::default());
         {
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -198,7 +184,7 @@ fn main() {
                 occlusion_query_set: None,
             });
             pass.set_pipeline(&pipelines[idx]);
-            pass.set_bind_group(0, &bind_group, &[]);
+            pass.set_push_constants(wgpu::ShaderStages::FRAGMENT, 0, bytemuck::bytes_of(&u));
             pass.draw(0..3, 0..1);
         }
         enc.copy_texture_to_buffer(

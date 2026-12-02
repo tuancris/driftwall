@@ -10,7 +10,7 @@ fn validate(w: &Wallpaper) {
         .unwrap_or_else(|e| panic!("{} failed to parse:\n{}", w.id, e.emit_to_string(&src)));
     naga::valid::Validator::new(
         naga::valid::ValidationFlags::all(),
-        naga::valid::Capabilities::empty(),
+        naga::valid::Capabilities::PUSH_CONSTANT,
     )
     .validate(&module)
     .unwrap_or_else(|e| panic!("{} failed to validate:\n{}", w.id, e.emit_to_string(&src)));
