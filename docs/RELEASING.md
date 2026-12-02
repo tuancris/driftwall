@@ -13,8 +13,10 @@ Installers are built by GitHub Actions, not on your machine and never committed.
    ```
 
 4. The **Release** workflow builds the `.dmg` (macOS universal) and the
-   `setup.exe` + portable `.zip` (Windows), then creates a **draft** release.
-5. Open the draft on GitHub (Releases), check the notes and files, then **Publish**.
+   `setup.exe` + portable `.zip` (Windows), then publishes the release and marks
+   it as **Latest**. No manual step is needed.
+5. Check the release page on GitHub (Releases). If something is wrong, edit the
+   notes there, or delete the release and tag, fix, and tag again.
 
 You can also run the workflow by hand from the **Actions** tab ("Run workflow")
 to test the build without tagging. The files then appear as downloadable
