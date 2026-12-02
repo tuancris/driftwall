@@ -10,7 +10,7 @@ All notable changes are documented here. The format follows
 
 ### Changed
 
-- Lower memory use (~145 MB → ~95 MB in Activity Monitor on a 1080p Mac):
+- Lower memory use (~145 MB → ~88 MB in Activity Monitor on a 1080p Mac):
   per-frame values are sent as push constants instead of a buffer upload
   every frame, and only one frame is kept in flight (two drawables instead
   of three).

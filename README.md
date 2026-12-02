@@ -36,7 +36,7 @@ shader instead.
 | | Driftwall |
 |---|---|
 | Download size | **6.6 MB** `.dmg` (universal: Apple Silicon + Intel) |
-| Memory | **~95 MB** (about 50 MB of it is the fixed cost of the macOS GPU driver) |
+| Memory | **~88 MB** (about 50 MB of it is the fixed cost of the macOS GPU driver) |
 | CPU | **~2–3.5 %** at 30 FPS |
 | Wallpaper size | **0.7–1.6 KB** each |
 
